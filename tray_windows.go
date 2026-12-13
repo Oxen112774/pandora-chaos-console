@@ -50,15 +50,32 @@ const (
 	vkP         = 0x50 // 'P'
 
 	mfString       = 0x00000000
+	mfPopup        = 0x00000010
 	mfSeparator    = 0x00000800
 	tpmLeftAlign   = 0x0000
 	tpmRightButton = 0x0002
+
+	vkF12 = 0x7B
+	vkX   = 0x58 // 'X'
 
 	idOpen  = 1001
 	idPanic = 1002
 	idBake  = 1003
 	idBSOD  = 1004
 	idExit  = 1005
+
+	// PATHOGEN 子菜单项，统一从 2001 起编号
+	idPathTray      = 2001
+	idPathRansom    = 2002
+	idPathUpdate    = 2003
+	idPathFormat    = 2004
+	idPathAV        = 2005
+	idPathDesktop   = 2006
+	idPathProcs     = 2007
+	idPathCountdown = 2008
+	idPathKeyWarn   = 2009
+	idPathBanner    = 2010
+	idPathClear     = 2011
 )
 
 // ---------------- DLL 与函数 ----------------
@@ -191,12 +208,59 @@ func trayWndProc(hwnd uintptr, message uintptr, wParam uintptr, lParam uintptr) 
 			trayEngine.BSOD(6, "0x0000007B")
 		case idExit:
 			pPostQuitMessage.Call(0)
+
+		// PATHOGEN 子菜单 —— 每个只触发对应效果，参数走引擎的安全上限
+		case idPathTray:
+			trayEngine.PathogenTrigger("p_tray", 30, 0)
+		case idPathRansom:
+			trayEngine.PathogenTrigger("p_ransom", 20, 0)
+		case idPathUpdate:
+			trayEngine.PathogenTrigger("p_update", 25, 0)
+		case idPathFormat:
+			trayEngine.PathogenTrigger("p_format", 20, 0)
+		case idPathAV:
+			trayEngine.PathogenTrigger("p_av", 25, 0)
+		case idPathDesktop:
+			trayEngine.PathogenTrigger("p_desktop", 30, 0)
+		case idPathProcs:
+			trayEngine.PathogenTrigger("p_procs", 20, 0)
+		case idPathCountdown:
+			trayEngine.PathogenTrigger("p_countdown", 30, 0)
+		case idPathKeyWarn:
+			trayEngine.PathogenTrigger("p_keywarn", 40, 0)
+		case idPathBanner:
+			trayEngine.PathogenTrigger("p_banner", 20, 0)
+		case idPathClear:
+			trayEngine.PathogenClearAll()
 		}
 		return 0
 
+	case wmPathogenShowOverlay:
+		// 覆盖层必须在有消息循环的线程上创建。
+		createOverlay()
+		return 0
+
+	case wmPathogenHideOverlay:
+		destroyOverlay()
+		return 0
+
 	case wmHotKey:
-		// Ctrl+Shift+Alt+P —— 全局紧急制动，浏览器关了也能用。
-		trayEngine.Panic()
+		// wParam 低 16 位是热键 ID
+		switch wParam & 0xffff {
+		case 1:
+			// Ctrl+Shift+Alt+P —— 全局紧急制动（连 PATHOGEN 一起清）
+			trayEngine.Panic()
+		case 2, 4:
+			// F12 / Ctrl+Shift+F12 —— PATHOGEN 专用强制清除（防止自己过度）
+			trayEngine.PathogenClearAll()
+		case 3:
+			// Ctrl+Shift+Alt+X —— 一键切换托盘刷屏
+			if trayEngine.PathogenActive("p_tray") {
+				trayEngine.PathogenStop("p_tray")
+			} else {
+				trayEngine.PathogenTrigger("p_tray", 30, 0)
+			}
+		}
 		return 0
 
 	case wmDestroy:
@@ -222,6 +286,25 @@ func showTrayMenu(hwnd uintptr) {
 	pAppendMenu.Call(menu, mfSeparator, 0, 0)
 	pAppendMenu.Call(menu, mfString, idBSOD, uintptr(unsafe.Pointer(utf16Ptr("模拟蓝屏 (6s)"))))
 	pAppendMenu.Call(menu, mfString, idBake, uintptr(unsafe.Pointer(utf16Ptr("快速烤机 (10s)"))))
+	pAppendMenu.Call(menu, mfSeparator, 0, 0)
+
+	// PATHOGEN 子菜单 —— 多功能伪感染入口
+	sub, _, _ := pCreatePopupMenu.Call()
+	pAppendMenu.Call(sub, mfString, idPathTray, uintptr(unsafe.Pointer(utf16Ptr("[+] 一键美化 · 托盘刷屏"))))
+	pAppendMenu.Call(sub, mfString, idPathDesktop, uintptr(unsafe.Pointer(utf16Ptr("[+] 桌面图标感染 (需授权)"))))
+	pAppendMenu.Call(sub, mfString, idPathRansom, uintptr(unsafe.Pointer(utf16Ptr("[+] 勒索信弹窗"))))
+	pAppendMenu.Call(sub, mfString, idPathUpdate, uintptr(unsafe.Pointer(utf16Ptr("[+] 假系统更新"))))
+	pAppendMenu.Call(sub, mfString, idPathFormat, uintptr(unsafe.Pointer(utf16Ptr("[+] 假磁盘格式化"))))
+	pAppendMenu.Call(sub, mfString, idPathAV, uintptr(unsafe.Pointer(utf16Ptr("[+] 假杀毒扫描"))))
+	pAppendMenu.Call(sub, mfString, idPathProcs, uintptr(unsafe.Pointer(utf16Ptr("[+] 假感染进程"))))
+	pAppendMenu.Call(sub, mfString, idPathCountdown, uintptr(unsafe.Pointer(utf16Ptr("[+] 假关机倒计时"))))
+	pAppendMenu.Call(sub, mfString, idPathKeyWarn, uintptr(unsafe.Pointer(utf16Ptr("[+] 按键警告 (按任意键)"))))
+	pAppendMenu.Call(sub, mfString, idPathBanner, uintptr(unsafe.Pointer(utf16Ptr("[+] 全屏感染横幅"))))
+	pAppendMenu.Call(sub, mfSeparator, 0, 0)
+	pAppendMenu.Call(sub, mfString, idPathClear, uintptr(unsafe.Pointer(utf16Ptr("[!] 清除全部感染 (F12 / Ctrl+Shift+F12)"))))
+	// MF_POPUP 时 uIDNewItem 传的是子菜单句柄
+	pAppendMenu.Call(menu, mfPopup|mfString, sub, uintptr(unsafe.Pointer(utf16Ptr("PATHOGEN // 伪感染"))))
+
 	pAppendMenu.Call(menu, mfSeparator, 0, 0)
 	pAppendMenu.Call(menu, mfString, idPanic, uintptr(unsafe.Pointer(utf16Ptr("[!] 紧急制动"))))
 	pAppendMenu.Call(menu, mfString, idExit, uintptr(unsafe.Pointer(utf16Ptr("退出"))))
@@ -283,6 +366,9 @@ func RunTray(engine *Engine, port int) {
 		return
 	}
 
+	// 暴露给 PATHOGEN：刷托盘图标和覆盖层消息都依赖这个句柄
+	trayHwnd = syscall.Handle(hwnd)
+
 	hIcon, _, _ := pLoadIcon.Call(0, idiExclamation)
 
 	nid := notifyIconDataW{
@@ -301,11 +387,25 @@ func RunTray(engine *Engine, port int) {
 		fmt.Println("[OK] 托盘图标已就绪：右键菜单 / 双击打开控制台")
 	}
 
-	// 注册全局热键 Ctrl+Shift+Alt+P
-	if ret, _, _ := pRegisterHotKey.Call(hwnd, 1, modControl|modShift|modAlt|modNoRepeat, vkP); ret == 0 {
-		fmt.Println("[WARN] 全局热键注册失败（可能被其他程序占用），托盘菜单仍可用")
-	} else {
-		fmt.Println("[OK] 全局紧急热键已注册：Ctrl+Shift+Alt+P")
+	// 注册全局热键：Ctrl+Shift+Alt+P 紧急制动 / F12 清除感染 / Ctrl+Shift+Alt+X 切换刷屏
+	hotkeys := []struct {
+		id    uintptr
+		mods  uintptr
+		vk    uintptr
+		label string
+	}{
+		{1, modControl | modShift | modAlt | modNoRepeat, vkP, "Ctrl+Shift+Alt+P 紧急制动"},
+		{2, modNoRepeat, vkF12, "F12 清除全部感染"},
+		{3, modControl | modShift | modAlt | modNoRepeat, vkX, "Ctrl+Shift+Alt+X 切换托盘刷屏"},
+		// F12 常被浏览器/游戏/调试器占用，多注册一个备用组合
+		{4, modControl | modShift | modNoRepeat, vkF12, "Ctrl+Shift+F12 清除全部感染"},
+	}
+	for _, hk := range hotkeys {
+		if ret, _, _ := pRegisterHotKey.Call(hwnd, hk.id, hk.mods, hk.vk); ret == 0 {
+			fmt.Println("[WARN] 热键注册失败（可能被占用）：" + hk.label)
+		} else {
+			fmt.Println("[OK] 全局热键已注册：" + hk.label)
+		}
 	}
 
 	// 经典 Win32 消息泵
@@ -319,9 +419,16 @@ func RunTray(engine *Engine, port int) {
 		pDispatchMessage.Call(uintptr(unsafe.Pointer(&m)))
 	}
 
-	// 清理：注销热键、删除图标，然后执行紧急制动。
+	// 清理：注销热键、删除图标、销毁覆盖层，然后执行紧急制动。
 	pUnregisterHotKey.Call(hwnd, 1)
+	pUnregisterHotKey.Call(hwnd, 2)
+	pUnregisterHotKey.Call(hwnd, 3)
+	pUnregisterHotKey.Call(hwnd, 4)
 	pShellNotifyIcon.Call(nimDelete, uintptr(unsafe.Pointer(&nid)))
+	destroyOverlay()
+	if pathogenPlatform != nil {
+		_ = pathogenPlatform.ClearTrayIcons()
+	}
 	engine.Panic()
 	fmt.Println("[*] 已退出，全部效果已复位")
 }

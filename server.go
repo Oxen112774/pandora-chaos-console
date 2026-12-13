@@ -33,6 +33,11 @@ func (s *Server) Start(ln net.Listener) error {
 	mux.HandleFunc("/api/trigger", s.handleTrigger)
 	mux.HandleFunc("/api/stop", s.handleStop)
 	mux.HandleFunc("/api/panic", s.handlePanic)
+	mux.HandleFunc("/api/pathogen/status", s.handlePathogenStatus)
+	mux.HandleFunc("/api/pathogen/config", s.handlePathogenConfig)
+	mux.HandleFunc("/api/pathogen/trigger", s.handlePathogenTrigger)
+	mux.HandleFunc("/api/pathogen/stop", s.handlePathogenStop)
+	mux.HandleFunc("/api/pathogen/clear", s.handlePathogenClear)
 	return http.Serve(ln, mux)
 }
 
@@ -150,5 +155,85 @@ func (s *Server) handlePanic(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]interface{}{
 		"ok":     true,
 		"status": s.engine.Status(),
+	})
+}
+
+// ---------------- PATHOGEN 伪感染套件 ----------------
+
+func (s *Server) handlePathogenStatus(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, s.engine.PathogenStatus())
+}
+
+func (s *Server) handlePathogenConfig(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		writeJSON(w, s.engine.PathogenStatus().Config)
+		return
+	}
+	if !requirePost(w, r) {
+		return
+	}
+	c := s.engine.PathogenStatus().Config
+	q := r.URL.Query()
+	if v := q.Get("max_tray_icons"); v != "" {
+		c.MaxTrayIcons = atoiDefault(v, c.MaxTrayIcons)
+	}
+	if v := q.Get("max_duration"); v != "" {
+		c.MaxDuration = atoiDefault(v, c.MaxDuration)
+	}
+	if v := q.Get("cooldown_sec"); v != "" {
+		c.CooldownSec = atoiDefault(v, c.CooldownSec)
+	}
+	if v := q.Get("allow_desktop"); v != "" {
+		c.AllowDesktop = v == "1" || v == "true"
+	}
+	if v := q.Get("auto_degrade"); v != "" {
+		c.AutoDegrade = v == "1" || v == "true"
+	}
+	if v := q.Get("degrade_mem_mb"); v != "" {
+		c.DegradeMemMB = uint64(atoiDefault(v, int(c.DegradeMemMB)))
+	}
+	s.engine.PathogenSetConfig(c)
+	writeJSON(w, map[string]interface{}{
+		"ok":     true,
+		"config": s.engine.PathogenStatus().Config,
+	})
+}
+
+func (s *Server) handlePathogenTrigger(w http.ResponseWriter, r *http.Request) {
+	if !requirePost(w, r) {
+		return
+	}
+	q := r.URL.Query()
+	name := q.Get("effect")
+	seconds := atoiDefault(q.Get("seconds"), 10)
+	count := atoiDefault(q.Get("count"), 12)
+	blocked, reason := s.engine.PathogenTrigger(name, seconds, count)
+	writeJSON(w, map[string]interface{}{
+		"ok":      !blocked,
+		"blocked": blocked,
+		"reason":  reason,
+		"status":  s.engine.PathogenStatus(),
+	})
+}
+
+func (s *Server) handlePathogenStop(w http.ResponseWriter, r *http.Request) {
+	if !requirePost(w, r) {
+		return
+	}
+	s.engine.PathogenStop(r.URL.Query().Get("effect"))
+	writeJSON(w, map[string]interface{}{
+		"ok":     true,
+		"status": s.engine.PathogenStatus(),
+	})
+}
+
+func (s *Server) handlePathogenClear(w http.ResponseWriter, r *http.Request) {
+	if !requirePost(w, r) {
+		return
+	}
+	s.engine.PathogenClearAll()
+	writeJSON(w, map[string]interface{}{
+		"ok":     true,
+		"status": s.engine.PathogenStatus(),
 	})
 }

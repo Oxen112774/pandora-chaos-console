@@ -76,6 +76,8 @@ type Engine struct {
 	params map[string]string // 效果参数的可读描述
 	events []Event           // 最近 100 条操作日志
 
+	pathogen *Pathogen // PATHOGEN 伪感染子系统（独立状态机）
+
 	stopBake  chan struct{} // 关闭即通知烤机 goroutine 退出
 	stopChaos chan struct{} // 关闭即通知混沌调度 goroutine 退出
 
@@ -87,7 +89,7 @@ type Engine struct {
 }
 
 func NewEngine() *Engine {
-	return &Engine{
+	e := &Engine{
 		startedAt: time.Now(),
 		version:   "1.0.0",
 		active:    make(map[string]bool),
@@ -95,6 +97,9 @@ func NewEngine() *Engine {
 		events:    make([]Event, 0, 64),
 		gen:       make(map[string]uint64),
 	}
+	// 平台实现在各自文件的 init() 里注册，这里直接接入。
+	e.pathogen = NewPathogen(e, pathogenPlatform)
+	return e
 }
 
 // logLocked 写日志。调用者必须已持有 mu。
@@ -106,6 +111,52 @@ func (e *Engine) logLocked(format string, args ...interface{}) {
 	if len(e.events) > 100 {
 		e.events = e.events[len(e.events)-100:]
 	}
+}
+
+// ---- PATHOGEN 便捷转发：让托盘/OpenAPI 不用直接持有 Pathogen 实例 ----
+
+func (e *Engine) PathogenTrigger(name string, seconds int, count int) (bool, string) {
+	if e.pathogen == nil {
+		return true, "PATHOGEN 未初始化"
+	}
+	return e.pathogen.Trigger(name, seconds, count)
+}
+
+func (e *Engine) PathogenStop(name string) {
+	if e.pathogen != nil {
+		e.pathogen.Stop(name)
+	}
+}
+
+func (e *Engine) PathogenClearAll() {
+	if e.pathogen != nil {
+		e.pathogen.ClearAll()
+	}
+}
+
+func (e *Engine) PathogenActive(name string) bool {
+	if e.pathogen == nil {
+		return false
+	}
+	return e.pathogen.Status().Active[name]
+}
+
+func (e *Engine) PathogenStatus() PathogenStatus {
+	if e.pathogen == nil {
+		return PathogenStatus{
+			Active: make(map[string]bool),
+			Params: make(map[string]string),
+			Config: DefaultPathogenConfig(),
+		}
+	}
+	return e.pathogen.Status()
+}
+
+func (e *Engine) PathogenSetConfig(c PathogenConfig) PathogenConfig {
+	if e.pathogen == nil {
+		return c
+	}
+	return e.pathogen.SetConfig(c)
 }
 
 // Status 返回当前状态的深拷贝，供 HTTP 接口序列化。
@@ -454,8 +505,6 @@ func (e *Engine) stopLockedReason(name string, auto bool) {
 // 这是整个项目最重要的安全出口，托盘菜单、全局热键、控制台按钮都指向它。
 func (e *Engine) Panic() {
 	e.mu.Lock()
-	defer e.mu.Unlock()
-
 	names := make([]string, 0, len(e.active))
 	for name, on := range e.active {
 		if on {
@@ -467,6 +516,13 @@ func (e *Engine) Panic() {
 		e.stopLocked(name)
 	}
 	e.logLocked("!!! 紧急制动：已停止全部 %d 项效果 !!!", len(names))
+	e.mu.Unlock()
+
+	// PATHOGEN 必须单独清：它有平台资源（托盘图标/覆盖层）要回收。
+	// 注意不能持着 e.mu 调它，否则它写日志时会再次拿 e.mu 造成死锁。
+	if e.pathogen != nil {
+		e.pathogen.ClearAll()
+	}
 }
 
 // SysInfo 返回运行时的系统/进程信息，供控制面板的"体检"面板使用。

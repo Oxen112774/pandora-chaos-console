@@ -56,6 +56,44 @@ button.kill:hover{border-color:var(--red);color:var(--red)}
 .log div.hot{color:var(--red)}
 footer{margin-top:20px;color:#4a3030;font-size:11px;text-align:center}
 
+/* ---------- PATHOGEN 伪感染套件 ---------- */
+.pathogen-panel{margin-top:22px;border:1px solid var(--red-dim);padding:12px 14px;background:#0a0505}
+.pathogen-panel h2{color:var(--red)}
+.warn{color:#ff8080;font-size:10px;border:1px solid var(--red-dim);padding:1px 5px;letter-spacing:0}
+.pathogen-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.p-item{border:1px solid var(--line2);padding:8px 10px;background:#0d0808;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.p-item .pinfo{min-width:0}
+.p-item .pname{color:var(--red);font-size:12px}
+.p-item .pdesc{color:var(--dim);font-size:10px;display:block;margin-top:2px}
+.p-item button{background:#160606;border:1px solid var(--red-dim);color:var(--red);font:11px Consolas,monospace;padding:4px 8px;cursor:pointer;white-space:nowrap}
+.p-item button:hover{background:var(--red-dim);color:#fff}
+.p-item button.on{background:#7a1010;color:#fff}
+.adv-box{margin-top:12px;border:1px dashed var(--line2);padding:10px 12px}
+.adv-box h3{font-size:11px;color:var(--dim);font-weight:normal;letter-spacing:1px;margin:0 0 8px}
+.adv-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12px;margin-bottom:6px}
+.adv-row label{color:var(--dim)}
+.adv-row input[type=number]{width:58px}
+.adv-row input[type=checkbox]{accent-color:#ff4040}
+.block-msg{color:#ff9090;font-size:11px;min-height:16px;margin-top:8px}
+
+/* ---------- 伪感染全屏层 ---------- */
+.p-overlay{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#p-ransom{background:#120000;color:#ff4040;font:16px/1.8 Consolas,monospace}
+#p-ransom .rb{font-size:42px;letter-spacing:4px;margin-bottom:18px}
+#p-update{background:#000080;color:#fff;font:15px/1.8 Consolas,monospace}
+#p-format{background:#050505;color:#33ff33;font:15px/1.8 Consolas,monospace}
+#p-av{background:#c0c0c0;color:#000;font:13px/1.6 "MS Sans Serif",sans-serif}
+#p-procs{background:#000;color:#33ff33;font:12px/1.5 Consolas,monospace;padding:30px;overflow:hidden}
+#p-countdown{background:#300000;color:#fff;font:18px/1.8 Consolas,monospace}
+#p-banner{background:rgba(0,0,0,.88);color:#ff4040;font:bold 30px/1.5 Consolas,monospace}
+#p-keywarn{background:#1a0000;color:#ff6060;font:18px/1.8 Consolas,monospace}
+.p-bar{width:520px;max-width:80vw;height:18px;border:1px solid currentColor;margin:16px 0;text-align:left}
+.p-bar i{display:block;height:100%;background:currentColor;width:0%}
+.p-btn{margin-top:18px;background:transparent;border:1px solid currentColor;color:inherit;font:13px Consolas,monospace;padding:6px 18px;cursor:pointer}
+.p-btn:hover{background:currentColor;color:#000}
+.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+
 /* ---------- 视觉层 ---------- */
 .hidden{display:none!important}
 .overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center}
@@ -213,6 +251,39 @@ body.glitch #app{animation:glitch .18s steps(2) infinite}
     </aside>
   </main>
 
+  <section class="pathogen-panel">
+    <h2>[ 05 ] PATHOGEN // 伪感染模拟套件 <span class="warn">恶搞专用 · 全可逆</span></h2>
+    <div class="pathogen-grid" id="pgrid">
+      <div class="p-item"><div class="pinfo"><span class="pname">[01] 一键美化 · 托盘刷屏</span><span class="pdesc">刷一堆 360 风格托盘图标，可设数量</span></div><button onclick="pFire('p_tray')" data-p="p_tray">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[02] 桌面图标感染</span><span class="pdesc">透明覆盖层，不碰真实文件 · 需授权</span></div><button onclick="pFire('p_desktop')" data-p="p_desktop">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[03] 勒索信弹窗</span><span class="pdesc">假的加密通知，可一键解除</span></div><button onclick="pFire('p_ransom')" data-p="p_ransom">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[04] 假系统更新</span><span class="pdesc">"请勿关闭计算机" 全屏动画</span></div><button onclick="pFire('p_update')" data-p="p_update">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[05] 假磁盘格式化</span><span class="pdesc">滚动的格式化进度，纯视觉</span></div><button onclick="pFire('p_format')" data-p="p_format">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[06] 假杀毒扫描</span><span class="pdesc">假扫描进度条 + 假威胁清单</span></div><button onclick="pFire('p_av')" data-p="p_av">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[07] 假感染进程</span><span class="pdesc">伪造的病毒进程列表</span></div><button onclick="pFire('p_procs')" data-p="p_procs">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[08] 假关机倒计时</span><span class="pdesc">倒计时结束啥也不会发生</span></div><button onclick="pFire('p_countdown')" data-p="p_countdown">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[09] 按键警告</span><span class="pdesc">触发后按任意键弹出警告</span></div><button onclick="pFire('p_keywarn')" data-p="p_keywarn">触发</button></div>
+      <div class="p-item"><div class="pinfo"><span class="pname">[10] 全屏感染横幅</span><span class="pdesc">大字警告横幅，点击解除</span></div><button onclick="pFire('p_banner')" data-p="p_banner">触发</button></div>
+    </div>
+
+    <div class="adv-box">
+      <h3>[ 高级选项 ] 兼容与拦截 · 防止自己过度把电脑搞卡</h3>
+      <div class="adv-row">
+        <label>托盘图标上限 <input type="number" id="cfg-icons" min="1" max="80" value="24"></label>
+        <label>单效果最长(秒) <input type="number" id="cfg-dur" min="1" max="120" value="60"></label>
+        <label>触发冷却(秒) <input type="number" id="cfg-cool" min="1" max="30" value="2"></label>
+        <label>内存降级阈值(MB) <input type="number" id="cfg-mem" min="100" max="4096" value="400"></label>
+      </div>
+      <div class="adv-row">
+        <label><input type="checkbox" id="cfg-desktop"> 允许桌面覆盖层（危险，默认关）</label>
+        <label><input type="checkbox" id="cfg-degrade" checked> 自动降级（超限自动清理）</label>
+        <button class="kill" onclick="pSaveConfig()">[保存配置]</button>
+        <button class="kill" onclick="pClearAll()">[!] 清除全部感染 / F12</button>
+      </div>
+      <div class="block-msg" id="p-block"></div>
+    </div>
+  </section>
+
   <footer>PANDORA // CHAOS CONSOLE · 纯恶搞 / 全可逆 / 无持久化 · 仅 127.0.0.1 本地监听</footer>
 </div>
 
@@ -229,6 +300,58 @@ body.glitch #app{animation:glitch .18s steps(2) infinite}
 <div id="gibberish" class="overlay hidden"><pre id="gib-text"></pre></div>
 <div id="popup-root"></div>
 <div id="fakeerr-root"></div>
+
+<!-- PATHOGEN 全屏视觉层：全部一键可退 -->
+<div id="p-ransom" class="p-overlay hidden">
+  <div class="rb blink">YOUR FILES HAVE BEEN ENCRYPTED</div>
+  <div>你的文档、照片、视频已被加密。</div>
+  <div>支付 0.01 BTC 到以下地址以恢复访问：</div>
+  <div style="color:#fff;margin:10px 0">1PANDORA4FAKE2RANSOM7NOTREAL9XXXX</div>
+  <div style="color:#888">（模拟界面 · 没有任何文件被加密 · 别真的转账）</div>
+  <button class="p-btn" onclick="pStop('p_ransom')">[ 取消这个恶作剧 ]</button>
+</div>
+<div id="p-update" class="p-overlay hidden">
+  <div style="font-size:26px">正在更新 Windows (模拟)</div>
+  <div>请勿关闭计算机。此过程可能需要几分钟。</div>
+  <div class="p-bar"><i id="p-update-bar"></i></div>
+  <div id="p-update-pct">0%</div>
+  <button class="p-btn" onclick="pStop('p_update')">[ 中止模拟 ]</button>
+</div>
+<div id="p-format" class="p-overlay hidden">
+  <div class="blink">Formatting drive C: ... DO NOT TURN OFF YOUR COMPUTER</div>
+  <div style="margin-top:10px">格式化 C:\ 进度 <span id="p-format-pct">0%</span></div>
+  <div class="p-bar"><i id="p-format-bar"></i></div>
+  <div style="color:#666">（纯视觉 · 磁盘没有被碰过）</div>
+  <button class="p-btn" onclick="pStop('p_format')">[ 停止 ]</button>
+</div>
+<div id="p-av" class="p-overlay hidden">
+  <div style="font-size:22px;font-weight:bold">360 安全卫士 · 正在全盘扫描</div>
+  <div style="width:520px;max-width:80vw;border:1px solid #000;height:16px;margin:14px 0"><i id="p-av-bar" style="display:block;height:100%;background:#0066cc;width:0%"></i></div>
+  <div id="p-av-log" style="text-align:left;width:520px;max-width:80vw;height:150px;overflow:hidden;background:#fff;border:1px solid #888;padding:8px;font:11px Consolas,monospace"></div>
+  <button class="p-btn" style="color:#000;border-color:#000" onclick="pStop('p_av')">[ 关闭 ]</button>
+</div>
+<div id="p-procs" class="p-overlay hidden">
+  <div class="blink" style="font-size:20px;margin-bottom:14px">DETECTED SUSPICIOUS PROCESSES</div>
+  <pre id="p-procs-list" style="text-align:left"></pre>
+  <button class="p-btn" onclick="pStop('p_procs')">[ 假装处理完并关闭 ]</button>
+</div>
+<div id="p-countdown" class="p-overlay hidden">
+  <div class="blink" style="font-size:20px">系统即将关闭</div>
+  <div style="font-size:64px;margin:10px 0" id="p-countdown-num">60</div>
+  <div>保存你的工作。（骗你的，什么都不会发生）</div>
+  <button class="p-btn" onclick="pStop('p_countdown')">[ 取消关机 ]</button>
+</div>
+<div id="p-banner" class="p-overlay hidden">
+  <div class="blink">SYSTEM INFECTED</div>
+  <div style="font-size:15px;margin-top:12px">PATHOGEN 模拟套件已接管此屏幕</div>
+  <button class="p-btn" onclick="pStop('p_banner')">[ 恢复正常 ]</button>
+</div>
+<div id="p-keywarn" class="p-overlay hidden">
+  <div>按键警告模式已激活</div>
+  <div style="font-size:22px;margin-top:10px">现在按任意键试试</div>
+  <div id="p-key-text" style="color:#ff9090;margin-top:14px;min-height:24px"></div>
+  <button class="p-btn" onclick="pStop('p_keywarn')">[ 退出按键模式 ]</button>
+</div>
 
 <script>
 const EFFECT_NAMES = ['bsod','bake','balloon','glitch','gibberish','popup','fakeerr','chaos'];
@@ -380,12 +503,144 @@ function showFakeErr(detail){
 }
 function clearFake(){ document.getElementById('fakeerr-root').innerHTML = ''; }
 
+// ---------------- PATHOGEN 伪感染套件 ----------------
+const P_EFFECTS = ['p_tray','p_desktop','p_ransom','p_update','p_format','p_av','p_procs','p_countdown','p_keywarn','p_banner'];
+const P_OVERLAYS = ['p_ransom','p_update','p_format','p_av','p_procs','p_countdown','p_banner','p_keywarn'];
+let pStatus = null, pConfigLoaded = false, pProcsLoaded = false;
+
+const P_PROC_LINES = [
+  'PID    NAME              STATUS      CPU',
+  '--------------------------------------------------',
+  '0042   svch0st.exe        INFECTED    38%',
+  '0137   explorer.exe       HIJACKED    22%',
+  '0666   krn0l64.sys        ROOTKIT     17%',
+  '1088   360safe.exe        SUSPICIOUS  12%',
+  '2019   wind0ws-update.exe INJECTED    09%',
+  '4040   ransom_note.exe    ENCRYPTING  07%',
+  '8888   pandora.exe        CONTROLLING 01%',
+  '--------------------------------------------------',
+  '> 注意：以上进程均为伪造，系统实际运行正常。'
+];
+
+async function pollPathogen(){
+  try{
+    const s = await (await fetch('/api/pathogen/status')).json();
+    renderPathogen(s);
+  }catch(e){}
+}
+
+function renderPathogen(s){
+  pStatus = s;
+  for(const name of P_EFFECTS){
+    const btn = document.querySelector('[data-p="'+name+'"]');
+    if(btn){
+      const on = !!s.active[name];
+      btn.textContent = on ? '[停止]' : '触发';
+      btn.className = on ? 'on' : '';
+    }
+  }
+  for(const name of P_OVERLAYS){
+    const el = document.getElementById(name.replace('_','-'));
+    if(el) el.classList.toggle('hidden', !s.active[name]);
+  }
+  const blk = document.getElementById('p-block');
+  if(blk) blk.textContent = s.last_blocked || '';
+
+  // 配置只回填一次，避免用户正在编辑时被轮询覆盖
+  if(!pConfigLoaded && s.config){
+    document.getElementById('cfg-icons').value = s.config.max_tray_icons;
+    document.getElementById('cfg-dur').value = s.config.max_duration;
+    document.getElementById('cfg-cool').value = s.config.cooldown_sec;
+    document.getElementById('cfg-mem').value = s.config.degrade_mem_mb;
+    document.getElementById('cfg-desktop').checked = !!s.config.allow_desktop;
+    document.getElementById('cfg-degrade').checked = !!s.config.auto_degrade;
+    pConfigLoaded = true;
+  }
+  if(s.active.p_procs && !pProcsLoaded){
+    document.getElementById('p-procs-list').textContent = P_PROC_LINES.join('\n');
+    pProcsLoaded = true;
+  }
+  if(!s.active.p_procs) pProcsLoaded = false;
+}
+
+async function pFire(name){
+  const p = new URLSearchParams({effect:name});
+  if(name==='p_tray'){
+    p.set('count', '18');
+    p.set('seconds', '30');
+  }
+  try{
+    await fetch('/api/pathogen/trigger?'+p,{method:'POST'});
+    pollPathogen();
+  }catch(e){}
+}
+
+async function pStop(name){
+  try{ await fetch('/api/pathogen/stop?effect='+encodeURIComponent(name),{method:'POST'}); }catch(e){}
+  pollPathogen();
+}
+
+async function pClearAll(){
+  try{ await fetch('/api/pathogen/clear',{method:'POST'}); }catch(e){}
+  pollPathogen();
+}
+
+async function pSaveConfig(){
+  const p = new URLSearchParams({
+    max_tray_icons: document.getElementById('cfg-icons').value,
+    max_duration: document.getElementById('cfg-dur').value,
+    cooldown_sec: document.getElementById('cfg-cool').value,
+    degrade_mem_mb: document.getElementById('cfg-mem').value,
+    allow_desktop: document.getElementById('cfg-desktop').checked ? '1' : '0',
+    auto_degrade: document.getElementById('cfg-degrade').checked ? '1' : '0'
+  });
+  try{
+    await fetch('/api/pathogen/config?'+p,{method:'POST'});
+    pollPathogen();
+    const blk = document.getElementById('p-block');
+    blk.textContent = '配置已保存（已自动夹到安全上限内）';
+  }catch(e){}
+}
+
+// 伪进度条动画：按时间取模，纯视觉，不反映任何真实操作
+setInterval(() => {
+  if(!pStatus) return;
+  const t = Math.floor(Date.now()/1000);
+  if(pStatus.active.p_update){
+    const pct = (t*7)%101;
+    document.getElementById('p-update-bar').style.width = pct+'%';
+    document.getElementById('p-update-pct').textContent = pct+'%';
+  }
+  if(pStatus.active.p_format){
+    const pct = (t*11)%101;
+    document.getElementById('p-format-bar').style.width = pct+'%';
+    document.getElementById('p-format-pct').textContent = pct+'%';
+  }
+  if(pStatus.active.p_av){
+    const pct = (t*5)%101;
+    document.getElementById('p-av-bar').style.width = pct+'%';
+    const lines = ['扫描 C:\\Windows\\System32 ...','发现威胁: Trojan.Pandora.A','发现威胁: PUP.360.Fake','正在隔离 ...','扫描 C:\\Users\\ ...'];
+    document.getElementById('p-av-log').innerHTML = lines.slice(0,1+(t%lines.length)).map(x=>esc(x)).join('<br>');
+  }
+  if(pStatus.active.p_countdown){
+    const n = 60 - (t % 61);
+    document.getElementById('p-countdown-num').textContent = n;
+  }
+}, 250);
+
+pollPathogen();
+setInterval(pollPathogen, 600);
+
 // ---------------- 事件绑定 ----------------
 document.getElementById('panic').addEventListener('click', panicNow);
 document.getElementById('bsod').addEventListener('click', () => stopOne('bsod'));
 
-// 蓝屏层点击恢复由上面处理；Esc 用来关掉最上层的对话框（不触发全局制动）
+// Esc 关最上层对话框；按键警告模式下记录任意键
 document.addEventListener('keydown', e => {
+  if(pStatus && pStatus.active.p_keywarn && e.key !== 'Escape'){
+    document.getElementById('p-key-text').textContent =
+      '你按下了 ['+e.key+'] —— 已记录（并没有）';
+  }
   if(e.key === 'Escape'){
     const dlgs = document.querySelectorAll('.dlg');
     if(dlgs.length) dlgs[dlgs.length-1].remove();
