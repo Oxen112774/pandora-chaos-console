@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PANDORA // CHAOS CONSOLE</title>
+<style>
+:root{
+  --bg:#070707; --panel:#0d0d0d; --line:#421414; --line2:#2a0e0e;
+  --red:#ff4040; --red-dim:#a02020; --txt:#d8c8c8; --dim:#7a5555;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);
+     font:13px/1.55 Consolas,"Courier New",ui-monospace,monospace}
+#app{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:baseline;
+       border-bottom:1px solid var(--line);padding-bottom:10px}
+.brand{font-size:18px;font-weight:bold;letter-spacing:1px;color:var(--red)}
+.mark{display:inline-block;border:1px solid var(--red);padding:0 5px;margin-right:8px}
+.slash{color:var(--dim)}
+.ver{font-size:11px;color:var(--dim);margin-left:8px}
+.clock{color:var(--dim);font-size:12px}
+.disclaimer{margin-top:12px;padding:8px 10px;border:1px solid var(--red-dim);
+            background:#140808;color:var(--red-dim);font-size:12px}
+.panic-bar{margin:14px 0}
+button.panic{width:100%;padding:10px;background:#2a0505;color:var(--red);
+  border:1px solid var(--red);font:bold 14px Consolas,monospace;
+  cursor:pointer;letter-spacing:1px}
+button.panic:hover{background:var(--red);color:#000}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+h2{font-size:12px;color:var(--dim);font-weight:normal;letter-spacing:2px;
+   border-bottom:1px dashed var(--line2);padding-bottom:5px;margin:0 0 10px}
+.effect{border:1px solid var(--line2);padding:9px 11px;margin-bottom:9px;background:var(--panel)}
+.eff-head{display:flex;justify-content:space-between;align-items:center}
+.tag{color:var(--dim)}
+.name{color:var(--txt);margin-left:6px}
+.state{font-size:11px;border:1px solid var(--line2);padding:1px 6px;color:var(--dim)}
+.state.on{color:#000;background:var(--red);border-color:var(--red)}
+.eff-body{margin-top:7px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+label{color:var(--dim)}
+input{background:#050505;border:1px solid var(--line2);color:var(--red);
+      font:12px Consolas,monospace;padding:3px 5px;width:62px}
+input.txt{width:112px}
+button.act{background:#120606;border:1px solid var(--red-dim);color:var(--red);
+           font:12px Consolas,monospace;padding:4px 10px;cursor:pointer}
+button.act:hover{background:var(--red-dim);color:#fff}
+button.kill{background:transparent;border:1px solid #333;color:#777;
+            font:11px Consolas,monospace;padding:4px 7px;cursor:pointer}
+button.kill:hover{border-color:var(--red);color:var(--red)}
+.param{color:var(--dim);font-size:11px;margin-left:auto}
+.panelbox{border:1px solid var(--line2);background:var(--panel);padding:9px 11px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dotted #1a1a1a}
+.k{color:var(--dim)} .v{color:var(--txt)}
+.log{height:246px;overflow:auto;border:1px solid var(--line2);background:#050505;padding:6px 8px;font-size:11px}
+.log div{white-space:nowrap;color:var(--dim)}
+.log div.hot{color:var(--red)}
+footer{margin-top:20px;color:#4a3030;font-size:11px;text-align:center}
+
+/* ---------- 视觉层 ---------- */
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center}
+#bsod{background:#0000aa;color:#e0e0ff;font:15px/1.7 Consolas,monospace;
+      flex-direction:column;align-items:flex-start;padding:7vh 9vw;cursor:pointer}
+#bsod .big{font-size:27px;margin-bottom:16px}
+#bsod .code{margin:18px 0;font-weight:bold;font-size:17px}
+#bsod .hint{margin-top:26px;font-size:12px;opacity:.75}
+#gibberish{background:rgba(0,0,0,.96);color:#35ff35;font:12px/1.05 Consolas,monospace;
+           overflow:hidden;padding:10px}
+#gibberish pre{margin:0;word-break:break-all;opacity:.85}
+body.glitch #app{animation:glitch .18s steps(2) infinite}
+@keyframes glitch{
+  0%{transform:translate(0,0);filter:none}
+  25%{transform:translate(-3px,1px);filter:invert(1) hue-rotate(90deg)}
+  50%{transform:translate(3px,-2px);filter:hue-rotate(180deg) saturate(3)}
+  75%{transform:translate(-2px,-1px);filter:invert(1)}
+  100%{transform:translate(0,0);filter:none}
+}
+.dlg{position:fixed;z-index:10000;width:410px;background:#c0c0c0;color:#000;
+     border:2px solid #000;font:12px "MS Sans Serif",Tahoma,sans-serif;
+     box-shadow:3px 3px 0 rgba(0,0,0,.6)}
+.dlg-bar{background:#000080;color:#fff;padding:3px 6px;display:flex;
+         justify-content:space-between;font-weight:bold}
+.dlg-bar b{font-family:Consolas,monospace}
+.dlg-body{padding:16px;display:flex;gap:12px;align-items:flex-start}
+.dlg-ico{font-size:34px;color:#c00;font-weight:bold;line-height:1}
+.dlg-msg{flex:1;line-height:1.6}
+.dlg-foot{text-align:center;padding:0 0 12px}
+.dlg-foot button{background:#c0c0c0;border:1px solid #000;padding:3px 18px;
+                 font:12px "MS Sans Serif",sans-serif;cursor:pointer}
+.dlg-foot button:active{border-style:inset}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="brand"><span class="mark">[P]</span>PANDORA <span class="slash">//</span> CHAOS CONSOLE<span class="ver" id="ver"></span></div>
+    <div class="clock" id="clock"></div>
+  </header>
+
+  <div class="disclaimer">
+    [!] 免责声明 // 仅限你自己的设备或明确授权的测试环境使用。所有效果均为模拟或限时压力测试，随时可撤销。
+    严禁用于生产服务器、他人设备或任何未授权场景。使用者自行承担全部责任，作者不承担任何损失。
+  </div>
+
+  <div class="panic-bar">
+    <button class="panic" id="panic">[ EMERGENCY STOP ] 紧急制动 // Ctrl+Shift+Alt+P</button>
+  </div>
+
+  <main class="grid">
+    <section>
+      <h2>[ 01 ] 效果触发器</h2>
+
+      <div class="effect">
+        <div class="eff-head"><span><span class="tag">[01]</span><span class="name">模拟蓝屏</span></span><span class="state" data-state="bsod"></span></div>
+        <div class="eff-body">
+          <label>时长 <input type="number" data-k="bsod-sec" value="8" min="1" max="20"></label>
+          <label>STOP <input class="txt" type="text" data-k="bsod-code" value="0x0000007B"></label>
+          <button class="act" onclick="fire('bsod')">&gt;&gt; 触发</button>
+          <button class="kill" onclick="stopOne('bsod')">[x]</button>
+          <span class="param" data-param="bsod"></span>
+        </div>
+      </div>
+
+      <div class="effect">
+        <div class="eff-head"><span><span class="tag">[02]</span><span class="name">CPU 烤机</span></span><span class="state" data-state="bake"></span></div>
+        <div class="eff-body">
+          <label>时长 <input type="number" data-k="bake-sec" value="15" min="1" max="30"></label>
+          <label>线程 <input type="number" data-k="bake-workers" value="4" min="1" max="8"></label>
+          <button class="act" onclick="fire('bake')">&gt;&gt; 触发</button>
+          <button class="kill" onclick="stopOne('bake')">[x]</button>
+          <span class="param" data-param="bake"></span>
+        </div>
+      </div>
+
+      <div class="effect">
+        <div class="eff-head"><span><span class="tag">[03]</span><span class="name">内存气球</span></span><span class="state" data-state="balloon"></span></div>
+        <div class="eff-body">
+          <label>大小(MB) <input type="number" data-k="balloon-mb" value="128" min="16" max="256"></label>
+          <label>时长 <input type="number" data-k="balloon-sec" value="10" min="1" max="20"></label>
+          <button class="act" onclick="fire('balloon')">&gt;&gt; 触发</button>
+          <button class="kill" onclick="stopOne('balloon')">[x]</button>
+          <span class="param" data-param="balloon"></span>
+        </div>
+      </div>
+
+      <div class="effect">
+        <div class="eff-head"><span><span class="tag">[04]</span><span class="name">屏幕故障</span></span><span class="state" data-state="glitch"></span></div>
+        <div class="eff-body">
+          <label>时长 <input type="number" data-k="glitch-sec" value="5" min="1" max="20"></label>
+          <button class="act" onclick="fire('glitch')">&gt;&gt; 触发</button>
+          <button class="kill" onclick="stopOne('glitch')">[x]</button>
+          <span class="param" data-param="glitch"></span>
+        </div>
+      </div>
+
+      <div class="effect">
+        <div class="eff-head"><span><span class="tag">[05]</span><span class="name">乱码洪流</span></span><span class="state" data-state="gibberish"></span></div>
+        <div class="eff-body">
+          <label>时长 <input type="number" data-k="gib-sec" value="6" min="1" max="20"></label>
+          <button class="act" onclick="fire('gibberish')">&gt;&gt; 触发</button>
+          <button class="kill" onclick="stopOne('gibberish')">[x]</button>
+          <span class="param" data-param="gibberish"></span>
+        </div>
+      </div>
+
+      <div class="effect">
+        <div class="eff-head"><span><span class="tag">[06]</span><span class="name">弹窗群</span></span><span class="state" data-state="popup"></span></div>
+        <div class="eff-body">
+          <label>数量 <input type="number" data-k="popup-count" value="4" min="1" max="10"></label>
+          <button class="act" onclick="fire('popup')">&gt;&gt; 触发</button>
+          <button class="kill" onclick="stopOne('popup')">[x]</button>
+          <span class="param" data-param="popup"></span>
+        </div>
+      </div>
+
+      <div class="effect">
+        <div class="eff-head"><span><span class="tag">[07]</span><span class="name">假错误框</span></span><span class="state" data-state="fakeerr"></span></div>
+        <div class="eff-body">
+          <label>代码 <input class="txt" type="text" data-k="fake-code" value="0x80070005"></label>
+          <button class="act" onclick="fire('fakeerr')">&gt;&gt; 触发</button>
+          <button class="kill" onclick="stopOne('fakeerr')">[x]</button>
+          <span class="param" data-param="fakeerr"></span>
+        </div>
+      </div>
+
+      <div class="effect">
+        <div class="eff-head"><span><span class="tag">[08]</span><span class="name">随机混沌</span></span><span class="state" data-state="chaos"></span></div>
+        <div class="eff-body">
+          <label>时长 <input type="number" data-k="chaos-sec" value="30" min="5" max="60"></label>
+          <button class="act" onclick="fire('chaos')">&gt;&gt; 触发</button>
+          <button class="kill" onclick="stopOne('chaos')">[x]</button>
+          <span class="param" data-param="chaos"></span>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <h2>[ 02 ] 运行状态</h2>
+      <div class="panelbox">
+        <div class="row"><span class="k">运行时间</span><span class="v" id="uptime">—</span></div>
+        <div class="row"><span class="k">活跃效果</span><span class="v" id="active-count">0</span></div>
+        <div class="row"><span class="k">烤机累加</span><span class="v" id="burn">0</span></div>
+      </div>
+
+      <h2>[ 03 ] 系统体检</h2>
+      <div class="panelbox" id="sysbox">
+        <div class="row"><span class="k">采样中...</span><span class="v">—</span></div>
+      </div>
+
+      <h2>[ 04 ] 操作日志</h2>
+      <div class="log" id="log"></div>
+    </aside>
+  </main>
+
+  <footer>PANDORA // CHAOS CONSOLE · 纯恶搞 / 全可逆 / 无持久化 · 仅 127.0.0.1 本地监听</footer>
+</div>
+
+<!-- 全屏视觉层 -->
+<div id="bsod" class="overlay hidden">
+  <div class="big">A problem has been detected and the system has been halted.</div>
+  <div>If this is the first time you've seen this stop error screen, restart your computer.</div>
+  <div class="code" id="bsod-code">*** STOP: 0x0000007B</div>
+  <div>Technical information:</div>
+  <div>*** PANDORA-CHAOS  ·  SIMULATED  ·  NO PROCESS WAS KILLED ***</div>
+  <div class="hint">[ 点击任意位置恢复 / CLICK TO RECOVER ]</div>
+</div>
+
+<div id="gibberish" class="overlay hidden"><pre id="gib-text"></pre></div>
+<div id="popup-root"></div>
+<div id="fakeerr-root"></div>
+
+<script>
+const EFFECT_NAMES = ['bsod','bake','balloon','glitch','gibberish','popup','fakeerr','chaos'];
+let popupShown = false, fakeShown = false;
+
+function val(k){ const el = document.querySelector('[data-k="'+k+'"]'); return el ? el.value : ''; }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDur(sec){ sec = Number(sec)||0; const h = String(Math.floor(sec/3600)).padStart(2,'0');
+  const m = String(Math.floor(sec%3600/60)).padStart(2,'0'); const s = String(sec%60).padStart(2,'0'); return h+':'+m+':'+s; }
+
+async function fire(name){
+  const p = new URLSearchParams({effect:name});
+  if(name==='bsod'){ p.set('seconds',val('bsod-sec')); p.set('code',val('bsod-code')); }
+  if(name==='bake'){ p.set('seconds',val('bake-sec')); p.set('workers',val('bake-workers')); }
+  if(name==='balloon'){ p.set('seconds',val('balloon-sec')); p.set('mb',val('balloon-mb')); }
+  if(name==='glitch'){ p.set('seconds',val('glitch-sec')); }
+  if(name==='gibberish'){ p.set('seconds',val('gib-sec')); }
+  if(name==='popup'){ p.set('count',val('popup-count')); }
+  if(name==='fakeerr'){ p.set('code',val('fake-code')); }
+  if(name==='chaos'){ p.set('seconds',val('chaos-sec')); }
+  try{ await fetch('/api/trigger?'+p,{method:'POST'}); poll(); }catch(e){ console.error(e); }
+}
+
+async function stopOne(name){
+  try{ await fetch('/api/stop?effect='+encodeURIComponent(name),{method:'POST'}); }catch(e){}
+  cleanLocal(); poll();
+}
+
+async function panicNow(){
+  try{ await fetch('/api/panic',{method:'POST'}); }catch(e){}
+  cleanLocal(); poll();
+}
+
+function cleanLocal(){
+  document.getElementById('bsod').classList.add('hidden');
+  document.getElementById('gibberish').classList.add('hidden');
+  document.body.classList.remove('glitch');
+  clearPopups(); clearFake();
+  popupShown = false; fakeShown = false;
+}
+
+function render(s){
+  document.getElementById('ver').textContent = 'v'+s.version;
+  document.getElementById('uptime').textContent = fmtDur(s.uptime_sec);
+  document.getElementById('burn').textContent = Number(s.burn||0).toLocaleString();
+  let active = 0;
+
+  for(const name of EFFECT_NAMES){
+    const on = !!s.active[name];
+    if(on) active++;
+    const st = document.querySelector('[data-state="'+name+'"]');
+    if(st){ st.textContent = on ? '[ON]' : '[OFF]'; st.className = 'state'+(on?' on':''); }
+    const pm = document.querySelector('[data-param="'+name+'"]');
+    if(pm) pm.textContent = s.params[name] || '—';
+  }
+  document.getElementById('active-count').textContent = active;
+
+  // 模拟蓝屏层
+  const bsodEl = document.getElementById('bsod');
+  if(s.active.bsod){
+    const code = String(s.params.bsod||'').replace('STOP: ','') || '0x0000007B';
+    document.getElementById('bsod-code').textContent = '*** STOP: '+code;
+    bsodEl.classList.remove('hidden');
+  }else{ bsodEl.classList.add('hidden'); }
+
+  // 屏幕故障
+  document.body.classList.toggle('glitch', !!s.active.glitch);
+
+  // 乱码层
+  document.getElementById('gibberish').classList.toggle('hidden', !s.active.gibberish);
+
+  // 弹窗群：只在状态从关到开的那一刻生成，避免每 400ms 重复弹
+  if(s.active.popup && !popupShown){ showPopups(parseInt(val('popup-count'))||4); popupShown = true; }
+  if(!s.active.popup && popupShown){ clearPopups(); popupShown = false; }
+
+  // 假错误框
+  if(s.active.fakeerr && !fakeShown){ showFakeErr(String(s.params.fakeerr||'')); fakeShown = true; }
+  if(!s.active.fakeerr && fakeShown){ clearFake(); fakeShown = false; }
+
+  // 日志
+  const log = document.getElementById('log');
+  log.innerHTML = (s.events||[]).map(e =>
+    '<div class="'+((/紧急|STOP|紧急制动/.test(e.text))?'hot':'')+'">['+esc(e.time)+'] '+esc(e.text)+'</div>'
+  ).join('');
+  log.scrollTop = log.scrollHeight;
+}
+
+async function poll(){
+  try{ const s = await (await fetch('/api/status')).json(); render(s); }catch(e){}
+}
+
+async function pollSys(){
+  try{
+    const s = await (await fetch('/api/sysinfo')).json();
+    document.getElementById('sysbox').innerHTML =
+      '<div class="row"><span class="k">Go 版本</span><span class="v">'+esc(s.go_version)+'</span></div>'+
+      '<div class="row"><span class="k">逻辑 CPU</span><span class="v">'+s.num_cpu+'</span></div>'+
+      '<div class="row"><span class="k">Goroutine</span><span class="v">'+s.num_goroutine+'</span></div>'+
+      '<div class="row"><span class="k">堆内存</span><span class="v">'+s.heap_mb+' MB</span></div>'+
+      '<div class="row"><span class="k">系统内存</span><span class="v">'+s.sys_mb+' MB</span></div>';
+  }catch(e){}
+}
+
+// ---------------- 弹窗群 ----------------
+const POPUP_TEXTS = [
+  '检测到宿主抽象浓度过高，已记录在案。',
+  '错误 0xC0FFEE：咖啡因不足，无法继续。',
+  '系统提示：你刚才摸鱼了 4 分 32 秒。',
+  '内存中的猫已逃逸，请保持冷静。',
+  '混沌加载进度 42%……大概。',
+  '你的电脑想休息一下，真的。',
+  '检测到未授权的抽象行为。',
+  '按下确定以承认失败。',
+  '警告：本弹窗没有任何实际用途。',
+  'PANDORA 说：今天也是 polymorphp 的一天。'
+];
+function showPopups(n){
+  const root = document.getElementById('popup-root');
+  for(let i=0;i<n;i++){
+    const d = document.createElement('div');
+    d.className = 'dlg';
+    d.style.left = (60 + Math.floor(Math.random()*Math.max(100, innerWidth-500))) + 'px';
+    d.style.top  = (60 + Math.floor(Math.random()*Math.max(100, innerHeight-220))) + 'px';
+    d.innerHTML =
+      '<div class="dlg-bar"><span>提示</span><b>X</b></div>'+
+      '<div class="dlg-body"><div class="dlg-ico">i</div><div class="dlg-msg">'+
+      esc(POPUP_TEXTS[i % POPUP_TEXTS.length])+'</div></div>'+
+      '<div class="dlg-foot"><button onclick="this.closest(\'.dlg\').remove()">确定</button></div>';
+    root.appendChild(d);
+  }
+}
+function clearPopups(){ document.getElementById('popup-root').innerHTML = ''; }
+
+function showFakeErr(detail){
+  const root = document.getElementById('fakeerr-root');
+  const code = detail.replace(/^错误\s*/,'') || '0x80070005';
+  const d = document.createElement('div');
+  d.className = 'dlg';
+  d.style.left = Math.max(20, (innerWidth-410)/2) + 'px';
+  d.style.top  = Math.max(20, (innerHeight-180)/2) + 'px';
+  d.innerHTML =
+    '<div class="dlg-bar"><span>Windows - 系统错误</span><b>X</b></div>'+
+    '<div class="dlg-body"><div class="dlg-ico">X</div><div class="dlg-msg">'+
+    '指令引用的内存不能为 "read"。<br>该内存不能为 written。<br><br>'+
+    '错误代码: <b>'+esc(code)+'</b><br><br>'+
+    '<span style="color:#666">（模拟对话框，系统实际运行正常）</span></div></div>'+
+    '<div class="dlg-foot"><button onclick="this.closest(\'.dlg\').remove()">确定</button></div>';
+  root.appendChild(d);
+}
+function clearFake(){ document.getElementById('fakeerr-root').innerHTML = ''; }
+
+// ---------------- 事件绑定 ----------------
+document.getElementById('panic').addEventListener('click', panicNow);
+document.getElementById('bsod').addEventListener('click', () => stopOne('bsod'));
+
+// 蓝屏层点击恢复由上面处理；Esc 用来关掉最上层的对话框（不触发全局制动）
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    const dlgs = document.querySelectorAll('.dlg');
+    if(dlgs.length) dlgs[dlgs.length-1].remove();
+  }
+});
+
+// 乱码滚动
+const GIB_CHARS = '01ABCDEF!@#$%^&*<>/\\[]{}混沌抽象乱码数据流PANDORA';
+setInterval(() => {
+  if(!document.getElementById('gibberish').classList.contains('hidden')){
+    let out = '';
+    for(let i=0;i<900;i++) out += GIB_CHARS[Math.floor(Math.random()*GIB_CHARS.length)];
+    document.getElementById('gib-text').textContent = out;
+  }
+}, 90);
+
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('zh-CN',{hour12:false});
+}, 1000);
+
+poll(); pollSys();
+setInterval(poll, 400);
+setInterval(pollSys, 2000);
+</script>
+</body>
+</html>
